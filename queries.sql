@@ -13,3 +13,17 @@ from
     inner join events as e on e.id = b.event_id
 order by
     b.id asc
+
+
+-- Query 2
+select
+    e.id       as event_id,
+    e.title    as title,
+    e.category as category
+from events as e
+where not exists (
+    select 1
+    from bookings as b
+    where b.event_id = e.id
+)
+order by e.id asc;
