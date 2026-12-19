@@ -1,0 +1,1 @@
+* ERD url: https://drawsql.app/teams/tarek-rahman/diagrams/eventifly-api
