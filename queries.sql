@@ -13,17 +13,37 @@ from
     inner join events as e on e.id = b.event_id
 order by
     b.id asc
-
-
--- Query 2
+    -- Query 2
 select
-    e.id       as event_id,
-    e.title    as title,
+    e.id as event_id,
+    e.title as title,
     e.category as category
-from events as e
-where not exists (
-    select 1
-    from bookings as b
-    where b.event_id = e.id
-)
-order by e.id asc;
+from
+    events as e
+where
+    not exists (
+        select
+            1
+        from
+            bookings as b
+        where
+            b.event_id = e.id
+    )
+order by
+    e.id asc;
+
+-- Query 3
+select
+    e.id as event_id,
+    e.title as title,
+    e.available_seats as available_seats,
+    e.price as price
+from
+    events as e
+where
+    e.category = 'tech'
+    and e.available_seats > 0
+    and e.date >= timestamptz '2027-02-01 09:00:00+06'
+order by
+    e.date asc,
+    e.id asc;
