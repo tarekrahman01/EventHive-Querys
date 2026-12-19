@@ -47,3 +47,24 @@ where
 order by
     e.date asc,
     e.id asc;
+
+-- Query 4
+select
+    e.id as event_id,
+    e.title as title,
+    count(b.id) as confirmed_bookings,
+    sum(b.tickets_booked) as tickets_sold,
+    sum(b.total_price) as revenue
+from
+    events as e
+    inner join bookings as b on b.event_id = e.id
+where
+    b.status = 'confirmed'
+group by
+    e.id,
+    e.title
+having
+    count(b.id) > 2
+order by
+    revenue desc,
+    e.id asc;
