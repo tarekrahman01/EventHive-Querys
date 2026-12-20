@@ -1,70 +1,74 @@
--- Query 1
-select
-    b.id as booking_id,
-    u.name as attendee_name,
-    e.id as event_id,
-    e.title as event_title,
-    b.tickets_booked as tickets_booked,
-    b.total_price as total_price,
-    b.status as status
-from
-    bookings as b
-    inner join users as u on u.id = b.attendee_id
-    inner join events as e on e.id = b.event_id
-order by
-    b.id asc
-    -- Query 2
-select
-    e.id as event_id,
-    e.title as title,
-    e.category as category
-from
-    events as e
-where
-    not exists (
-        select
+-- Query-1 --
+SELECT
+    b.id AS booking_id,
+    u.name AS attendee_name,
+    e.id AS event_id,
+    e.title AS event_title,
+    b.tickets_booked AS tickets_booked,
+    b.total_price AS total_price,
+    b.status AS status
+FROM
+    bookings AS b
+    INNER JOIN users AS u ON u.id = b.attendee_id
+    INNER JOIN events AS e ON e.id = b.event_id
+ORDER BY
+    b.id ASC;
+
+
+-- Query-2 --
+SELECT
+    e.id AS event_id,
+    e.title AS title,
+    e.category AS category
+FROM
+    events AS e
+WHERE
+    NOT EXISTS (
+        SELECT
             1
-        from
-            bookings as b
-        where
+        FROM
+            bookings AS b
+        WHERE
             b.event_id = e.id
     )
-order by
-    e.id asc;
+ORDER BY
+    e.id ASC;
 
--- Query 3
-select
-    e.id as event_id,
-    e.title as title,
-    e.available_seats as available_seats,
-    e.price as price
-from
-    events as e
-where
+
+-- Query-3 -- 
+SELECT
+    e.id AS event_id,
+    e.title AS title,
+    e.available_seats AS available_seats,
+    e.price AS price
+FROM
+    events AS e
+WHERE
     e.category = 'tech'
-    and e.available_seats > 0
-    and e.date >= timestamptz '2027-02-01 09:00:00+06'
-order by
-    e.date asc,
-    e.id asc;
+    AND e.available_seats > 0
+    AND e.date >= TIMESTAMPTZ '2027-02-01 09:00:00+06'
+ORDER BY
+    e.date ASC,
+    e.id ASC;
 
--- Query 4
-select
-    e.id as event_id,
-    e.title as title,
-    count(b.id) as confirmed_bookings,
-    sum(b.tickets_booked) as tickets_sold,
-    sum(b.total_price) as revenue
-from
-    events as e
-    inner join bookings as b on b.event_id = e.id
-where
+
+-- Query-4 --
+SELECT
+    e.id AS event_id,
+    e.title AS title,
+    COUNT(b.id) AS confirmed_bookings,
+    SUM(b.tickets_booked) AS tickets_sold,
+    SUM(b.total_price) AS revenue
+FROM
+    events AS e
+    INNER JOIN bookings AS b ON b.event_id = e.id
+WHERE
     b.status = 'confirmed'
-group by
+GROUP BY
     e.id,
     e.title
-having
-    count(b.id) > 2
-order by
-    revenue desc,
-    e.id asc;
+HAVING
+    COUNT(b.id) > 2
+ORDER BY
+    revenue DESC,
+    e.id ASC;

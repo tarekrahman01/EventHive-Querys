@@ -1,85 +1,209 @@
-# EventHive · Database Design & SQL Queries
+# EventiFly — Database Design & SQL Queries
 
-**Batch 8 · Assignment 3 · PostgreSQL**
+EventiFly is a PostgreSQL database project for an event-booking platform. Organizers can publish events, and attendees can book tickets. The database is designed to manage event information, ticket availability, booking records, and event revenue.
+
+---
+
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Database Design](#database-design)
+- [Design Considerations](#design-considerations)
+- [Table Structure](#table-structure)
+- [Table Relationships](#table-relationships)
+- [Entity Relationship Diagram](#entity-relationship-diagram)
+- [SQL Queries](#sql-queries)
+- [Viva Video](#viva-video)
+
+---
 
 ## Project Overview
-EventHive is a PostgreSQL database for an event-booking platform. Organizers publish events, and attendees book tickets for them. The database answers practical organizer questions: who booked what, which events have never been booked, which tech events still have seats, and how much each popular event has earned.
 
-## Design Considerations
-- Three tables: `users`, `events`, `bookings`. Every table has an `id` primary key and automatic `created_at` / `updated_at` timestamps. `updated_at` is refreshed by a `BEFORE UPDATE` trigger.
-- Roles and statuses use `CHECK` constraints instead of ENUM types, so allowed values are easy to change later.
-- Event titles are **not** unique, because different events can share a title.
-- `events.date` is `TIMESTAMPTZ`, so comparisons with a fixed Dhaka cutoff (`+06`) are correct on any server time zone.
-- Money uses `NUMERIC(10,2)`, which is exact and always has two decimal places (never `FLOAT`).
-- `available_seats` must stay between 0 and `total_seats`; a trigger defaults it to `total_seats` for a new event.
-- `bookings.total_price` is a **snapshot** (tickets × price at booking time), so a later price change does not alter old totals.
-- A user can book the same event more than once, so there is no `UNIQUE (event_id, attendee_id)`.
-- Cancelling never deletes: the row stays with status `cancelled` and its seats are restored.
-- An organizer cannot book their own event. This rule looks at another table, so a trigger enforces it (a `CHECK` cannot).
-- Passwords are stored as hashes, never as plain text.
+The database contains three main tables:
 
-## Database Tables
+- **users** — Stores user information and roles.
+- **events** — Stores event details, organizer information, pricing, and seat availability.
+- **bookings** — Stores ticket booking details, attendee information, payment snapshots, and booking status.
 
-### users
-| Column | Type | Rules |
+The database supports practical queries such as:
+
+- Finding who booked which event.
+- Identifying events that have never been booked.
+- Finding upcoming tech events with available seats.
+- Calculating confirmed bookings, tickets sold, and revenue for popular events.
+
+---
+
+## Database Design
+
+### 1. Users Table
+
+Stores information about attendees and organizers.
+
+| Column | Data Type | Constraints |
 |---|---|---|
-| id | INTEGER | PK, identity |
+| id | INTEGER | Primary Key, Identity |
 | name | VARCHAR(100) | NOT NULL |
 | email | VARCHAR(255) | NOT NULL, UNIQUE |
-| password | VARCHAR(255) | NOT NULL, hashed |
-| role | VARCHAR(20) | NOT NULL, default `attendee`, `attendee` or `organizer` |
-| created_at, updated_at | TIMESTAMPTZ | NOT NULL, default `NOW()` |
+| password | VARCHAR(255) | NOT NULL, Hashed |
+| role | VARCHAR(20) | NOT NULL, DEFAULT 'attendee', CHECK |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| updated_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
 
-### events
-| Column | Type | Rules |
+### 2. Events Table
+
+Stores event details created by organizers.
+
+| Column | Data Type | Constraints |
 |---|---|---|
-| id | INTEGER | PK, identity |
-| title | VARCHAR(200) | NOT NULL, not unique |
+| id | INTEGER | Primary Key, Identity |
+| title | VARCHAR(200) | NOT NULL |
 | description | TEXT | NOT NULL |
 | category | VARCHAR(50) | NOT NULL |
 | date | TIMESTAMPTZ | NOT NULL |
 | location | VARCHAR(200) | NOT NULL |
-| total_seats | INTEGER | NOT NULL, > 0 |
-| available_seats | INTEGER | NOT NULL, 0 ≤ value ≤ total_seats, starts equal to total_seats |
-| price | NUMERIC(10,2) | NOT NULL, ≥ 0 |
-| organizer_id | INTEGER | FK → users(id), NOT NULL |
-| created_at, updated_at | TIMESTAMPTZ | NOT NULL, default `NOW()` |
+| total_seats | INTEGER | NOT NULL, CHECK (> 0) |
+| available_seats | INTEGER | NOT NULL, CHECK (0 to total_seats) |
+| price | NUMERIC(10,2) | NOT NULL, CHECK (>= 0) |
+| organizer_id | INTEGER | Foreign Key → users(id) |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| updated_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
 
-### bookings
-| Column | Type | Rules |
+### 3. Bookings Table
+
+Stores ticket booking information for events.
+
+| Column | Data Type | Constraints |
 |---|---|---|
-| id | INTEGER | PK, identity |
-| event_id | INTEGER | FK → events(id), NOT NULL |
-| attendee_id | INTEGER | FK → users(id), NOT NULL |
-| tickets_booked | INTEGER | NOT NULL, ≥ 1 |
-| total_price | NUMERIC(10,2) | NOT NULL, ≥ 0, fixed at booking time |
-| status | VARCHAR(20) | NOT NULL, default `confirmed`, `confirmed` or `cancelled` |
-| created_at, updated_at | TIMESTAMPTZ | NOT NULL, default `NOW()` |
+| id | INTEGER | Primary Key, Identity |
+| event_id | INTEGER | Foreign Key → events(id) |
+| attendee_id | INTEGER | Foreign Key → users(id) |
+| tickets_booked | INTEGER | NOT NULL, CHECK (>= 1) |
+| total_price | NUMERIC(10,2) | NOT NULL, CHECK (>= 0) |
+| status | VARCHAR(20) | NOT NULL, DEFAULT 'confirmed', CHECK |
+| created_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+| updated_at | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() |
+
+---
+
+## Design Considerations
+
+The database follows several important design decisions to maintain data integrity and consistency.
+
+| Feature | Design Decision |
+|---|---|
+| Primary Keys | Every table has an automatically generated `id` primary key. |
+| Timestamps | Every table includes `created_at` and `updated_at` columns. |
+| Update Trigger | A `BEFORE UPDATE` trigger refreshes `updated_at`. |
+| Roles & Statuses | `CHECK` constraints validate allowed values instead of ENUM types. |
+| Event Titles | Event titles are not unique, allowing different events to share the same title. |
+| Event Date | `TIMESTAMPTZ` handles time-zone-aware date comparisons. |
+| Money | `NUMERIC(10,2)` stores monetary values accurately. |
+| Seat Availability | A trigger initializes `available_seats` to `total_seats` for new events. |
+| Booking Price | `total_price` stores a snapshot of the ticket price at booking time. |
+| Multiple Bookings | A user can book the same event more than once. |
+| Cancellation | Cancelled bookings remain in the database, and their seats are restored. |
+| Own Event Booking | An organizer cannot book their own event. A trigger enforces this rule. |
+| Password Security | Passwords are stored as hashes, never as plain text. |
+
+---
 
 ## Table Relationships
 
-| Relationship | Forward | Reverse | Meaning |
-|---|:---:|:---:|---|
-| User organizes events | 1:N | N:1 | An organizer can run zero or more events. Each event has one organizer. |
-| User makes bookings | 1:N | N:1 | A user can make zero or more bookings. Each booking belongs to one user. |
-| Event receives bookings | 1:N | N:1 | An event can have zero or more bookings. Each booking is for one event. |
-| Users ↔ Events (attendance) | M:N | M:N | A user can attend many events and an event can have many attendees. The `bookings` table sits in the middle and holds the extra data (tickets, price, status). |
+| Relationship | Type | Description |
+|---|---|---|
+| Users → Events | One-to-Many (1:N) | One organizer can create multiple events. Each event belongs to one organizer. |
+| Users → Bookings | One-to-Many (1:N) | One user can make multiple bookings. Each booking belongs to one attendee. |
+| Events → Bookings | One-to-Many (1:N) | One event can receive multiple bookings. Each booking belongs to one event. |
+| Users ↔ Events | Many-to-Many (M:N) | Users can attend multiple events, and events can have multiple attendees. The `bookings` table manages this relationship. |
 
-## ERD
-[EventHive ERD](https://drawsql.app/teams/tarek-rahman/diagrams/eventifly-api)
+---
 
-## queries.sql Explanation
+## Entity Relationship Diagram
 
-### Query 1: INNER JOIN
-Shows every booking with the attendee's name and the event's title. `bookings` is joined to `users` through `attendee_id` and to `events` through `event_id`. Foreign keys guarantee a match, so no booking is lost and cancelled ones are included. Ordered by booking ID.
+The ERD illustrates the database structure, including tables, columns, primary keys, foreign keys, and relationships.
 
-### Query 2: NOT EXISTS
-Finds events with no row in `bookings`. The status is deliberately not checked, because an event with only cancelled bookings still has booking history (event 106 is correctly excluded).
+**View the EventHive ERD:**
 
-### Query 3: WHERE
-Combines three conditions with `AND`: category is `tech`, `available_seats > 0`, and date is `>= '2027-02-01 09:00:00+06'`. `>=` includes the cutoff itself (event 103). Sorted by start time, then event ID.
+[Open EventHive Database Diagram](https://drawsql.app/teams/tarek-rahman/diagrams/eventifly-api)
 
-### Query 4: GROUP BY and HAVING
-`WHERE` removes cancelled bookings before grouping. `GROUP BY e.id` makes one group per event, which keeps events with the same title separate. `HAVING COUNT(b.id) > 2` removes groups with two or fewer confirmed bookings, since `HAVING` filters groups after the aggregates are calculated. Sorted by revenue (highest first), then event ID.
+---
+
+## SQL Queries
+
+The `queries.sql` file contains four SQL queries demonstrating different PostgreSQL concepts.
+
+### Query 1 — INNER JOIN
+
+**Purpose:** Retrieve every booking with the attendee's name and event title.
+
+**How it works:**
+- Joins `bookings` with `users` using `attendee_id`.
+- Joins `bookings` with `events` using `event_id`.
+- Returns booking information, attendee names, and event titles.
+- Includes both confirmed and cancelled bookings.
+- Orders the results by booking ID.
+
+### Query 2 — NOT EXISTS
+
+**Purpose:** Find events that have never been booked.
+
+**How it works:**
+- Uses `NOT EXISTS` to check whether a booking exists for each event.
+- Returns only events with no matching row in the `bookings` table.
+- Does not filter by booking status.
+
+**Important:** An event with only cancelled bookings is still considered previously booked. Therefore, event 106 is correctly excluded.
+
+### Query 3 — WHERE
+
+**Purpose:** Find upcoming tech events that still have available seats.
+
+**Conditions:**
+- `category = 'tech'`
+- `available_seats > 0`
+- `date >= '2027-02-01 09:00:00+06'`
+
+**How it works:**
+- Uses `AND` to apply all three conditions.
+- The `>=` operator includes events starting exactly at the cutoff time.
+- Orders results by event date and then event ID.
+
+**Important:** Event 103 is included because its date matches the cutoff.
+
+### Query 4 — GROUP BY and HAVING
+
+**Purpose:** Calculate booking statistics and revenue for events with more than two confirmed bookings.
+
+**How it works:**
+1. Uses `INNER JOIN` to connect the `events` and `bookings` tables.
+2. Uses `WHERE` to exclude cancelled bookings before grouping.
+3. Uses `GROUP BY e.id, e.title` to create a separate group for each event.
+4. Uses aggregate functions:
+   - `COUNT()` — Counts confirmed bookings.
+   - `SUM(tickets_booked)` — Calculates total tickets sold.
+   - `SUM(total_price)` — Calculates total revenue.
+5. Uses `HAVING COUNT(b.id) > 2` to keep only events with more than two confirmed bookings.
+6. Orders results by revenue in descending order, then by event ID.
+
+**Important:** Grouping by event ID keeps events with the same title separate. `HAVING` filters groups after aggregate calculations.
+
+---
 
 ## Viva Video
+
+This section is reserved for the Assignment 3 viva video submission.
+
+**Video Link:** Add your viva video link here.
+
+---
+
+## Technologies Used
+
+- PostgreSQL
+- SQL
+- Database Triggers
+- Primary and Foreign Keys
+- JOINs and Subqueries
+- Aggregate Functions
+- Constraints and Data Integrity
