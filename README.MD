@@ -1,6 +1,6 @@
-# EventiFly — Database Design & SQL Queries
+# EventHive  — Database Design & SQL Queries
 
-EventiFly is a PostgreSQL database project for an event-booking platform. Organizers can publish events, and attendees can book tickets. The database is designed to manage event information, ticket availability, booking records, and event revenue.
+EventHive  is a PostgreSQL database project for an event-booking platform. Organizers can publish events, and attendees can book tickets. The database is designed to manage event information, ticket availability, booking records, and event revenue.
 
 ---
 
@@ -123,9 +123,9 @@ The database follows several important design decisions to maintain data integri
 
 The ERD illustrates the database structure, including tables, columns, primary keys, foreign keys, and relationships.
 
-**View the EventHive ERD:**
+**View the EventHive  ERD:**
 
-[Open EventHive Database Diagram](https://drawsql.app/teams/tarek-rahman/diagrams/eventifly-api)
+[Open EventHive  Database Diagram](https://drawsql.app/teams/tarek-rahman/diagrams/eventhive-erd)
 
 ---
 
@@ -192,9 +192,7 @@ The `queries.sql` file contains four SQL queries demonstrating different Postgre
 
 ## Viva Video
 
-This section is reserved for the Assignment 3 viva video submission.
-
-**Video Link:** Add your viva video link here.
+**Video Link:**  https://drive.google.com/drive/folders/1VRX87PsEZ6WCPWAcmlON3Mipxt6MfObi.
 
 ---
 
