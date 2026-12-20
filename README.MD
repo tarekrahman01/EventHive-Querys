@@ -192,7 +192,7 @@ The `queries.sql` file contains four SQL queries demonstrating different Postgre
 
 ## Viva Video
 
-**Video Link:**  https://drive.google.com/drive/folders/1VRX87PsEZ6WCPWAcmlON3Mipxt6MfObi.
+**Video Link:**  https://drive.google.com/drive/folders/1VRX87PsEZ6WCPWAcmlON3Mipxt6MfObi
 
 ---
 
